@@ -24,7 +24,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 body {
@@ -127,14 +127,14 @@ a {
   padding: 18px clamp(20px, 4vw, 58px);
   border-bottom: 1px solid transparent;
   background: linear-gradient(to bottom, rgba(2, 6, 5, 0.78), rgba(2, 6, 5, 0.08));
-  transition: background 260ms ease, border-color 260ms ease, min-height 260ms ease;
+  transition: background-color 260ms ease, border-color 260ms ease;
 }
 
 .is-scrolled .site-header {
   min-height: 66px;
   border-color: rgba(237, 232, 218, 0.1);
-  background: rgba(2, 6, 5, 0.78);
-  backdrop-filter: blur(18px);
+  background: rgba(2, 6, 5, 0.82);
+  backdrop-filter: blur(10px);
 }
 
 .brand-lockup {
@@ -396,7 +396,6 @@ a {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   pointer-events: none;
-  will-change: background-position;
   animation: heroWordShine 2.6s linear infinite;
 }
 

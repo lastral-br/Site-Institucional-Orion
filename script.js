@@ -95,8 +95,15 @@ function Header() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => document.body.classList.toggle("is-scrolled", window.scrollY > 12);
-    onScroll();
+    let scrolled = window.scrollY > 12;
+    document.body.classList.toggle("is-scrolled", scrolled);
+    const onScroll = () => {
+      const next = window.scrollY > 12;
+      if (next !== scrolled) {
+        scrolled = next;
+        document.body.classList.toggle("is-scrolled", scrolled);
+      }
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -430,7 +437,7 @@ function TeamCommunityRefined() {
         "aria-pressed": selectedAthlete?.id === athlete.id,
         "aria-label": `Ver informações de ${athlete.name}`,
       },
-      h("span", { className: "team-photo" }, h("img", { src: athlete.image, alt: athlete.alt, loading: "lazy" })),
+      h("span", { className: "team-photo" }, h("img", { src: athlete.image, alt: athlete.alt, loading: "lazy", decoding: "async" })),
       h("span", { className: "team-card-copy" }, h("strong", null, athlete.shortName), h("small", null, athlete.role))
     );
 
@@ -518,7 +525,7 @@ function SupportersMarquee() {
             "aria-label": "Abrir site da Resolve Educação",
             key: `sponsor-logo-${blockIndex}-${itemIndex}`,
           },
-          h("img", { src: item.image, alt: item.name, loading: "lazy" })
+          h("img", { src: item.image, alt: item.name, loading: "lazy", decoding: "async" })
         )
       : h(
           "article",
@@ -632,24 +639,33 @@ function useMotion() {
     let lenis;
     let rafId = 0;
     let onLenisScroll;
+    let tickerFn;
+
+    const hasGsap = Boolean(window.gsap && window.ScrollTrigger);
+    if (hasGsap) {
+      window.gsap.registerPlugin(window.ScrollTrigger);
+    }
 
     if (window.Lenis) {
       lenis = new window.Lenis({ lerp: 0.08, wheelMultiplier: 0.88, smoothWheel: true });
-      const raf = (time) => {
-        lenis.raf(time);
-        rafId = requestAnimationFrame(raf);
-      };
-      rafId = requestAnimationFrame(raf);
-    }
-
-    if (window.gsap && window.ScrollTrigger) {
-      window.gsap.registerPlugin(window.ScrollTrigger);
-
-      if (lenis) {
+      if (hasGsap) {
         onLenisScroll = () => window.ScrollTrigger.update();
         lenis.on("scroll", onLenisScroll);
+        tickerFn = (time) => {
+          lenis.raf(time * 1000);
+        };
+        window.gsap.ticker.add(tickerFn);
+        window.gsap.ticker.lagSmoothing(0);
+      } else {
+        const raf = (time) => {
+          lenis.raf(time);
+          rafId = requestAnimationFrame(raf);
+        };
+        rafId = requestAnimationFrame(raf);
       }
+    }
 
+    if (hasGsap) {
       revealNodes.forEach((node) => {
         window.gsap.fromTo(
           node,
@@ -700,6 +716,7 @@ function useMotion() {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (tickerFn && window.gsap) window.gsap.ticker.remove(tickerFn);
       if (lenis && onLenisScroll && typeof lenis.off === "function") lenis.off("scroll", onLenisScroll);
       if (lenis) lenis.destroy();
       if (window.ScrollTrigger) window.ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
